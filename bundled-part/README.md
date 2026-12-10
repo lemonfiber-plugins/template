@@ -15,7 +15,7 @@ The default bundle in
 repository by a revision and the digests of its manifest and its tree, and
 lemonfiber compiles that tree in.
 lemonfiber reaches SABnzbd through its adapter, the image
-`ghcr.io/lemonfiber/sabnzbd-adapter`, which speaks lemonfiber's `download.usenet`
+`ghcr.io/lemonfiber-plugins/sabnzbd`, which speaks lemonfiber's `download.usenet`
 contract in front of it. lemonfiber mints the key SABnzbd answers its API to,
 writes it into SABnzbd's starting `sabnzbd.ini` and hands it to the adapter, and
 to nothing else. Both images are pinned by digest and neither is built here, so

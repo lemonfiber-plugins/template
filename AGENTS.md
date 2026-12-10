@@ -1,4 +1,4 @@
-# AGENTS.md — plugin-template
+# AGENTS.md — lemonfiber-plugins/template
 
 > **Start at the roadmap and board on [lemonfiber.app](https://lemonfiber.app),
 > rendered from the report of where every unreleased version stands. Then the
@@ -10,7 +10,8 @@
 ## What this repo is
 
 The plugin an author copies, and the **canonical home of the CI harness**.
-`plugin-komga`, `plugin-uptime-kuma`, `plugin-plex` and `lemonfiber-plugins` carry
+`lemonfiber-plugins/komga`, `lemonfiber-plugins/uptime-kuma`, `lemonfiber-plugins/plex` and the
+catalogue `lemonfiber/lemonfiber-plugins` carry
 byte-identical copies of `.github/reader/`, and the ones with a `harness` job fail
 when their copy drifts from this one. Change the harness here, then copy it out;
 changing it there fails.

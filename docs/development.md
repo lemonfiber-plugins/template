@@ -38,7 +38,7 @@ until lemonfiber offers what your plugin asks for.
 ## Start here
 
 ```sh
-gh repo create my-plugin --template lemonfiber/plugin-template
+gh repo create my-plugin --template lemonfiber-plugins/template
 cd my-plugin
 just ci                                # green before you have changed anything
 ```

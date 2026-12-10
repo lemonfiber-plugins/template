@@ -1,4 +1,4 @@
-# Task runner for lemonfiber/plugin-template. `just` with no argument lists these.
+# Task runner for lemonfiber-plugins/template. `just` with no argument lists these.
 default:
     @just --list
 
@@ -24,8 +24,8 @@ hooks:
 #                                              four of these before the push, and
 #                                              `hooks` above is what turns it on
 #   harness                                    this repository *is* the harness;
-#                                              the copies in plugin-komga and
-#                                              plugin-uptime-kuma are compared
+#                                              the copies in komga and
+#                                              uptime-kuma are compared
 #                                              against it, which needs both trees
 #   shared-files, pins, workflow-pins          need a lemonfiber/spec checkout and
 #                                              the forge to compare against
