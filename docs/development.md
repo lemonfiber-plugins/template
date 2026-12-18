@@ -27,13 +27,10 @@ the harness or demonstrated by a recording.
 A manifest names what it needs from lemonfiber in `[requires].capabilities`, and
 lemonfiber refuses to install one that asks for something it does not offer.
 lemonfiber 0.16.0, the release `targets.toml` names, offers a plugin
-`doctor.contribute` and nothing else. A plugin that adds a service, as this one
-does, also asks for `service.add` and `service.health.http`, so lemonfiber
-validates and proves it and then refuses to install it, naming both.
-
-CI reports that as a notice, not a failure: `just ci` is green, and the `reader`
-step prints `0.16.0 would not install this`. Say so at the top of your README
-until lemonfiber offers what your plugin asks for.
+`doctor.contribute` and nothing else; later builds offer `recipe.run` beside it.
+The services a manifest declares under `[[service]]` are installed without being
+asked for there: no build offers `service.add` or `service.health.http`, and
+`lemonfiber plugin record` refuses a manifest that asks for either.
 
 ## Start here
 
@@ -245,7 +242,7 @@ What one looks like:
 
 ```toml
 [requires]
-capabilities = ["service.add", "service.health.http", "doctor.contribute", "recipe.run"]
+capabilities = ["doctor.contribute", "recipe.run"]
 
 [[secret]]
 id  = "token"
