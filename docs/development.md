@@ -26,8 +26,8 @@ the harness or demonstrated by a recording.
 
 A manifest names what it needs from lemonfiber in `[requires].capabilities`, and
 lemonfiber refuses to install one that asks for something it does not offer.
-lemonfiber 0.16.0, the release `targets.toml` names, offers a plugin
-`doctor.contribute` and nothing else; later builds offer `recipe.run` beside it.
+lemonfiber 0.19.2, the release `targets.toml` names, offers a plugin
+`doctor.contribute` and `recipe.run`, and this manifest asks for the first.
 The services a manifest declares under `[[service]]` are installed without being
 asked for there: no build offers `service.add` or `service.health.http`, and
 `lemonfiber plugin record` refuses a manifest that asks for either.
@@ -54,13 +54,14 @@ Then, roughly in this order:
    Pin the digest: the tag is the readable name for it and is never resolved.
 3. **`health`** — start the image and time it, then write down what you
    measured rather than a number that looks safe.
-4. **`provides`** — a core name out of lemonfiber's published vocabulary for
-   each contracted thing your service does, and namespaced names of your own
-   (`my-plugin:something`) for everything else.
-5. **`[[claim]]`** — one for every core name, binding every probe that
-   vocabulary declares for it.
-6. **`[[proof]]`** and **`fixtures/`** — record real responses off the image at
-   the digest you pinned, and delete the Kavita ones.
+4. **`provides`** — namespaced names of your own (`my-plugin:something`), and
+   a core name out of lemonfiber's published vocabulary only for what your
+   service can demonstrate. Kavita names none, and
+   [the shape](#the-shape-in-the-order-the-manifest-carries-it) says why.
+5. **`[[proof]]`** — what must hold before your service is installed, each
+   naming the recording it is judged against.
+6. **`fixtures/`** — delete the Kavita ones, name yours in the manifest, and
+   have lemonfiber take them: [recording a fixture](#recording-a-fixture).
 7. **`[[contribution]]`** — the checks the doctor should run for your service,
    each with a remedy. Namespaced with your plugin's id.
 8. **`targets.toml`** — the lemonfiber release you validated and proved
@@ -71,7 +72,8 @@ Then, roughly in this order:
    what somebody deciding whether to install your plugin reads.
 
 `just proofs` after each recording tells you whether what you wrote down
-matches what you recorded. When something does not hold, lemonfiber names where
+matches what you recorded, and `just live` whether what you recorded is what
+the image answers now. When something does not hold, lemonfiber names where
 in the manifest it is and what was expected, and reports every violation in one
 pass rather than the first.
 
@@ -108,8 +110,8 @@ proofs are proofs.
 |------|------------|
 | `README.md` | What the people who run your plugin read. Placeholders until you fill them in. |
 | `docs/development.md` | This page. |
-| `plugin.toml` | The whole of what lemonfiber will act on. Identity, the service, the capability it claims, the proofs, the checks it contributes. |
-| `fixtures/*.json` | Recorded responses, so everything provable is provable with no live instance anywhere |
+| `plugin.toml` | The whole of what lemonfiber will act on. Identity, the service, what it can do, the proofs, the checks it contributes. |
+| `fixtures/*.json` | Responses `lemonfiber plugin record` took off the pinned image, so everything provable is provable with no live instance anywhere |
 | `targets.toml` | Which lemonfiber release, or which commit of its `main`, this is validated against. A CI fact, not a manifest one. |
 | `proofs.json` | The outcome of every proof, which lemonfiber's release process re-reads. Generated; CI fails if it is stale. |
 | `.github/reader/` | The CI harness. It fetches the lemonfiber release `targets.toml` names and checks it against its published digest, or builds the commit it names, and asks it `lemonfiber plugin claims` and `lemonfiber plugin provenance`. It describes no part of the format and decides no verdict. Not part of what an operator installs. |
@@ -124,28 +126,33 @@ reach* answerable from the format rather than from the instance.
 **What it can do.** `provides` carries two kinds of name and no third. A **core**
 name comes from lemonfiber's published capability vocabulary and means the
 contracted thing that vocabulary defines; something asking for it can be answered
-by this plugin, which is what makes a plugin useful rather than merely readable.
+by the plugin providing it, which is what makes a plugin useful rather than
+merely readable.
 A **namespaced** name — `kavita:opds` — is this plugin's own and is inert until
 something asks for it.
 
-**The claim.** A core capability is *demonstrated, not asserted*. The vocabulary
-says what must be shown; the `[[claim]]` says where to ask it on this service and
-what the answer must be, with a recording of that answer. Leave a probe unbound,
-or bind one with a weaker expectation than the probe permits, and the manifest is
-refused naming the probe.
+**A core capability** is *demonstrated, not asserted*. The vocabulary says what
+must be shown. A `[[claim]]` says where to ask each probe on the service and what
+the answer must be, with a recording of that answer, and a claim leaving a probe
+unbound, or binding one with a weaker expectation than the probe permits, is
+refused naming the probe. A service that `speaks` a capability's contract is
+demonstrated by the contract instead, and needs no claim.
 
-A probe asserts what the *service* does, never what the operator's library
-happens to hold. The catalogue probe here says "the answer reads as an array" and
-nothing about how long it is — a probe demanding a non-empty one would refuse to
-install on the machine of somebody who has not copied their books over yet. A
-contributed **check** is the opposite and may say exactly that, because a check
-reports on the stack rather than gating an install.
+Kavita names none, and the reason is worth knowing before you claim one. Serving
+a library is `media.serve`, and its catalogue probe is asked with the operator's
+credential. lemonfiber performs a service's first run, and so holds such a
+credential, only through an adapter in front of the service; with no adapter,
+`lemonfiber plugin record` refuses to take that probe. A capability asked that
+way is spoken by an adapter, as in [a bundled part](#a-bundled-part).
 
-**The proofs.** What must hold before this is installed. Every one asserts a
-body, never only a status — Docker publishes a port by putting a proxy in front
-of it, and that proxy accepts a connection before knowing whether anything inside
-is listening. One of the two proofs here exists only to record that: asked for a
-path it does not implement, this service answers `200` and its single-page app.
+**The proofs.** What must hold before this is installed. Every one but a refusal
+asserts a body — Docker publishes a port by putting a proxy in front of it, and
+that proxy accepts a connection before knowing whether anything inside is
+listening. A `401` is not an answer that proxy gives, so the proof that Kavita
+refuses its libraries to a caller presenting nothing asserts only the status. One
+of the three proofs here exists only to record why the others need a body: asked
+for a path it does not implement, this service answers `200` and its single-page
+app.
 
 **The contributions.** A row in a register lemonfiber already runs. The doctor
 already runs checks independently, bounds each one, keeps `unverified` distinct
@@ -154,10 +161,11 @@ check is another row in it, attributed to this plugin wherever it appears. No
 code is contributed and none can be — there is nothing for contributed code to
 *be*.
 
-The check here and the `guarded` probe ask almost the same question, and the
-difference is the point: a probe is asked once, at install; a check is asked
-every time the doctor runs. An upgrade, a reconfiguration or a reverse proxy in
-front of the service are all ways for it to stop refusing what it used to refuse.
+The check here and the `kavita.library-guarded` proof ask almost the same
+question, and the difference is the point: a proof is asked once, at install; a
+check is asked every time the doctor runs. An upgrade, a reconfiguration or a
+reverse proxy in front of the service are all ways for it to stop refusing what
+it used to refuse.
 
 ## Running the checks
 
@@ -172,6 +180,7 @@ python3 .github/reader/reader.py reader     # the build targets.toml names, and 
 python3 .github/reader/reader.py manifest   # every refusal it makes of the manifest
 python3 .github/reader/reader.py proofs     # every assertion on its recording; writes proofs.json
 python3 .github/reader/reader.py image      # the digests, their tags, what vouches for them
+just live                                   # every recording taken again; needs Docker
 ```
 
 The first run fetches the release into `.lemonfiber/`, which git ignores, and
@@ -181,6 +190,11 @@ once, with the toolchain and lockfile it pins, so the first run needs `git` and
 `lemonfiber plugin claims .` answers the first three and `lemonfiber plugin
 provenance .` the last, and running either yourself gives the same answer in
 full.
+
+`just live` runs `lemonfiber plugin record . --check` with that build: each
+pinned image is started as lemonfiber runs it, asked every proof and check, and
+the run fails where an answer is not the recording committed for it. CI's `live`
+job runs the same.
 
 `reader.py proofs` writes `proofs.json` every time, and CI then compares the file
 against the committed one, so a run that says everything passed can still be
@@ -202,41 +216,48 @@ together (ADR-0025), which is what that rule reports.
 ## Recording a fixture
 
 A recording is a moment, and it is reviewed like the manifest: a fixture nobody
-can read is a place for something to hide. Record with the service running at the
-digest `plugin.toml` names:
+can read is a place for something to hide. lemonfiber takes it, never a hand: name
+the file in the proof or check that is judged against it, then
 
 ```sh
-docker run --rm -p 5057:5000 \
-  docker.io/jvmilazz0/kavita@sha256:b9c671586db2a6a688da3cb4b45f1319cca33b01e6e760c8bf3c19d60101bdf2
-curl -si http://127.0.0.1:5057/api/health
+lemonfiber plugin record .
 ```
 
-The host port is deliberately not `5000`: macOS answers that one itself, with an
-AirPlay receiver that returns `403` to everything, and a recording made against
-it would be a recording of the wrong server. Then write down what state the
-service was in when it answered:
+starts each pinned image the way installing it would, waits until its health
+check passes, asks every proof and contributed check, and writes each answer to
+the file it names, scrubbed of anything that identifies the container. Docker
+has to be running, and the image pulled at the digest `plugin.toml` names:
+`record` pulls nothing. Run the `lemonfiber` the reader keeps in `.lemonfiber/`,
+the one `targets.toml` names, so that what you record is what CI reproduces.
+
+A recording keeps the `note` already written in it, so say there what state the
+service was in and why the answer is worth keeping:
 
 ```json
 {
   "recorded_from": "docker.io/jvmilazz0/kavita@sha256:…",
   "note": "What this instance was, and why this response is worth keeping",
-  "request":  { "method": "GET", "path": "/api/health" },
-  "response": { "status": 200, "headers": { "content-type": "text/plain" },
-                "json": null, "body_starts_with": "Ok" }
+  "request": {"method": "GET", "path": "/api/health"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "text/plain; charset=utf-8"},
+    "body_starts_with": "Ok"
+  }
 }
 ```
 
 Moving the image pin means re-recording every fixture against the new image in
 the same change. A recording that describes a different image is worse than no
-recording.
+recording, and `just live` fails on one.
 
 ## The recipe this does not declare, and what one looks like
 
-`[[recipe]]` is in the format and is checked. It is **not** declared here, and the
-reason is worth copying rather than the block: a manifest declaring one asks for
-`recipe.run` by name, so a lemonfiber that cannot run recipes refuses it.
-lemonfiber does not offer `recipe.run`, and a template an author copies should
-not be one that installs nowhere.
+`[[recipe]]` is in the format and is checked, and lemonfiber 0.19.2 offers
+`recipe.run`. It is **not** declared here, and the reason is worth knowing before
+you copy the block: `lemonfiber plugin record` runs no recipe, so nothing a recipe
+does to the service is in a recording, and neither `proofs` nor `live` would
+judge it. A manifest declaring one also asks for `recipe.run` by name, and a
+lemonfiber that does not offer it refuses the manifest.
 
 What one looks like:
 
@@ -404,7 +425,7 @@ template.
 ## What is deliberately absent
 
 `[[secret]]` and `[[override]]`, because capturing a value and changing a bundled
-setting are recipe verbs, and lemonfiber runs no recipe.
+setting are recipe verbs, and this declares no recipe.
 
 A dashboard widget, because a widget reads a service's API with a credential, and
 a credential needs a recipe. A dashboard panel or a command of its own, because

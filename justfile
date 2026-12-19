@@ -43,7 +43,7 @@ hooks:
 #                                              under its posture
 #
 # Every gate CI runs over this repository's contents — not the whole of CI.
-ci: hooks reader-tests reader manifest proofs image typos links
+ci: hooks reader-tests reader manifest proofs image live typos links
 
 # What the reader writes down and fails on, given what a release said. No
 # release is fetched: the verdicts are the release's own, and these hold the
@@ -83,6 +83,15 @@ proofs:
 # The pinned digests, their tags, and what vouches for them.
 image:
     python3 .github/reader/reader.py image
+
+# Every recording taken again from its pinned image, run as lemonfiber runs it,
+# by the lemonfiber `targets.toml` names: `plugin record --check` fails where an
+# answer is not the recording committed for it, and writes nothing. Needs
+# `docker`, and each pinned image pulled.
+#
+# Every recording, taken again.
+live:
+    "$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import reader; print(reader.binary())' .github/reader)" plugin record . --check
 
 # Spell check.
 typos:

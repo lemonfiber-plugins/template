@@ -1,4 +1,4 @@
-#:schema https://github.com/lemonfiber/lemonfiber/releases/download/v0.16.0/plugin-manifest.schema.json
+#:schema https://github.com/lemonfiber/lemonfiber/releases/download/v0.19.2/plugin-manifest.schema.json
 # The template plugin. Copy this repository, replace the service, keep the shape.
 #
 # Contract: https://github.com/lemonfiber/spec/blob/main/20-architecture/contracts/plugin-manifest.md
@@ -54,41 +54,17 @@ media_types = ["comics", "books"]
 # health probe, and losing everything the moment the container was replaced.
 config_path = "/kavita/config"
 
-# What it can do (F4-R1). A core name comes from lemonfiber's published
-# vocabulary and is demonstrated by the [[claim]] below; a name of this plugin's
-# own is namespaced with the plugin's id (F4-R4) and is inert until something
-# asks for it.
-provides = [
-    "media.serve",
-    "kavita:opds",
-]
-
-# ─── The core capability, and the probes that demonstrate it ─────────────────
-#
-# The vocabulary says what must be shown; this says where to ask it. A claim that
-# left a probe unbound, or bound one with an expectation weaker than the probe
-# permits, is refused naming the probe (ARCH-R109).
-
-[[claim]]
-capability = "media.serve"
-
-[[claim.probe]]
-id      = "guarded"
-request = { method = "GET", path = "/api/library/libraries" }
-expect  = { status = 401 }
-fixture = "fixtures/media-serve-guarded.json"
-
-# `json_array_min = 0` is the assertion "the answer reads as an array", and
-# nothing about how long it is. That is deliberate: this service answers with a
-# list rather than an object, so none of the key-wise constraints can say anything
-# about it — and a probe demanding a *non-empty* list would refuse to install this
-# on the machine of somebody who has not copied their books over yet. What a check
-# may assert about the operator's own data, a probe may not.
-[[claim.probe]]
-id      = "catalogue"
-request = { method = "GET", path = "/api/library/libraries" }
-expect  = { status = 200, json_array_min = 0 }
-fixture = "fixtures/media-serve-catalogue.json"
+# What it can do (F4-R1). A name of this plugin's own is namespaced with the
+# plugin's id (F4-R4) and is inert until something asks for it. A core name out
+# of lemonfiber's published vocabulary has to be demonstrated: by a `[[claim]]`
+# binding every probe the vocabulary declares for it (ARCH-R109), or by a service
+# speaking its contract (ARCH-R213). Kavita speaks none, and the probe that
+# demonstrates serving a library, `media.serve`'s catalogue, is asked with the
+# operator's credential. lemonfiber performs a first run, and so holds such a
+# credential, only through an adapter in front of a service, and with none here
+# `lemonfiber plugin record` refuses that probe. So this names no core capability;
+# `bundled-part/` is a part whose adapter speaks a contract.
+provides = ["kavita:opds"]
 
 # A list, and one entry, because wiring is a fact about a service rather than
 # about a plugin (ARCH-R127). A template declaring one service names none in its
@@ -106,10 +82,11 @@ capabilities = ["doctor.contribute"]
 
 # ─── Proofs ──────────────────────────────────────────────────────────────────
 #
-# What must hold before this is installed. Every one asserts a body: a status is
-# a claim about the network path and not about the service, because Docker
-# publishes a port by putting a proxy in front of it and that proxy accepts a
-# connection before knowing whether anything inside is listening (ARCH-R105).
+# What must hold before this is installed. Every one but a refusal asserts a
+# body: a status is a claim about the network path and not about the service,
+# because Docker publishes a port by putting a proxy in front of it and that proxy
+# accepts a connection before knowing whether anything inside is listening
+# (ARCH-R105).
 
 [[proof]]
 id      = "kavita.serves"
@@ -141,6 +118,19 @@ a probe that has quietly gone blind.
 request = { method = "GET", path = "/api/not-a-real-path" }
 expect  = { status = 200, content_type = "text/HTML", json_is_absent = true, body_starts_with = "﻿<!doctype html>" }
 
+[[proof]]
+id      = "kavita.library-guarded"
+title   = "Kavita refuses its libraries to a caller presenting nothing"
+fixture = "fixtures/library-guarded.json"
+why     = """
+A reader bound to the household network that answered this would be telling
+every device on it what the household reads. The refusal is the pass, and the
+one proof here that asserts only a status: a `401` is an answer Kavita chose,
+and not one Docker's port proxy can give.
+"""
+request = { method = "GET", path = "/api/library/libraries" }
+expect  = { status = 401 }
+
 # ─── Contributions ───────────────────────────────────────────────────────────
 #
 # A row in a register lemonfiber already runs, never an interpreter of its own
@@ -163,10 +153,10 @@ What makes that safe is Kavita refusing an unauthenticated read of its own
 settings, and nothing else here would notice if it stopped: the health probe
 would still pass and the reader would still work.
 
-The `guarded` probe above asks a version of this question once, at install. This
-asks it every time the doctor runs, which is when it matters — an upgrade, a
-reconfiguration or a reverse proxy in front of it are all ways for a service to
-stop refusing what it used to refuse.
+The `kavita.library-guarded` proof above asks a version of this question once,
+at install. This asks it every time the doctor runs, which is when it matters —
+an upgrade, a reconfiguration or a reverse proxy in front of it are all ways for
+a service to stop refusing what it used to refuse.
 """
 request   = { method = "GET", path = "/api/settings" }
 expect    = { status = 401 }

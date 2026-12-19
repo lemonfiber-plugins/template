@@ -24,12 +24,41 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
+env:
+  # The lemonfiber the `lemonfiber` job fetched or built, handed to every job after it.
+  BUILT: template-lemonfiber
+
 jobs:
-  # The release `targets.toml` names is out, is the file its published digest
-  # names, and reads this plugin. What it says is printed whole, and a capability
-  # the release does not offer a plugin is reported as a notice: naming a
-  # release is not a claim the plugin installs on it (`REPO-R56`, `F3-R21`).
+  # The release `targets.toml` names, fetched and checked against its published
+  # digest, or the commit it names, built, once for the whole run (`REPO-R56`,
+  # `F10-R19`). Every job after it asks that one build.
+  lemonfiber:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The lemonfiber targets.toml names
+        run: python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import reader; print(reader.binary())' .github/reader
+      - name: Kept for the jobs after this one
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # That build is the one `targets.toml` names, and it reads this plugin. What it
+  # says is printed whole, and a capability it does not offer a plugin is reported
+  # as a notice: naming a release is not a claim the plugin installs on it
+  # (`REPO-R56`, `F3-R21`).
   reader:
+    needs: lemonfiber
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,6 +68,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: The lemonfiber the lemonfiber job fetched or built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+      - name: It runs
+        run: find .lemonfiber -type f -name lemonfiber -exec chmod +x {} +
       - name: The release this plugin names, and what it says of it
         run: python3 .github/reader/reader.py reader
 
@@ -46,6 +82,7 @@ jobs:
   # the schema, the capability vocabulary and the extension points it publishes,
   # and the rules that read the manifest as a whole.
   manifest:
+    needs: lemonfiber
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,6 +92,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: The lemonfiber the lemonfiber job fetched or built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+      - name: It runs
+        run: find .lemonfiber -type f -name lemonfiber -exec chmod +x {} +
       - name: plugin.toml, as the release reads it
         run: python3 .github/reader/reader.py manifest
 
@@ -67,6 +111,7 @@ jobs:
   # different one fails rather than silently disagreeing with the record the
   # release train reads.
   proofs:
+    needs: lemonfiber
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -76,6 +121,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: The lemonfiber the lemonfiber job fetched or built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+      - name: It runs
+        run: find .lemonfiber -type f -name lemonfiber -exec chmod +x {} +
       - name: Everything this manifest declares, against the recorded responses
         run: python3 .github/reader/reader.py proofs
       # A bare `git diff --exit-code` prints a diff and no reason for it, which
@@ -96,6 +148,7 @@ jobs:
   # (F3-R8), and what vouches for each image, reported as unproven where nothing
   # does and never as verified (F3-R25).
   image:
+    needs: lemonfiber
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -105,8 +158,51 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: The lemonfiber the lemonfiber job fetched or built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+      - name: It runs
+        run: find .lemonfiber -type f -name lemonfiber -exec chmod +x {} +
       - name: The images this plugin installs
         run: python3 .github/reader/reader.py image
+
+  # Every recording taken again, against each image the manifest pins run as
+  # lemonfiber runs it: under its posture, waited on until its health check
+  # passes, and asked every proof and contributed check (REPO-R93). It is
+  # lemonfiber's own `plugin record --check`, which fails where any recording is
+  # not what the service answers now, so the recordings under `fixtures/` are
+  # what this image says today and not only what it said when they were taken.
+  live:
+    needs: lemonfiber
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The lemonfiber the lemonfiber job fetched or built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.BUILT }}
+          path: .lemonfiber/
+      - name: It runs
+        run: find .lemonfiber -type f -name lemonfiber -exec chmod +x {} +
+      - name: Every image the recordings are taken from
+        run: |
+          set -euo pipefail
+          python3 -I -c 'import tomllib
+          for one in tomllib.load(open("plugin.toml", "rb")).get("service", []):
+              print(one["image"] + "@" + one["digest"])' | xargs -r -n1 docker pull -q
+      - name: Every recording, taken again from them
+        run: |
+          set -euo pipefail
+          lemonfiber="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import reader; print(reader.binary())' .github/reader)"
+          "${lemonfiber}" plugin record . --check
 
   # What the reader writes down and fails on, given what a release said: every
   # verdict as it was given, and failing as declared apart from passed and failed
