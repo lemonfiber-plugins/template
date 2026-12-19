@@ -23,4 +23,4 @@
 # `.lemonfiber/` under the commit, and asks it the same questions. The
 # manifest's `#:schema` line then names the schema committed at that commit.
 
-lemonfiber = "0.16.0"
+lemonfiber = "0.19.2"
