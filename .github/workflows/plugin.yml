@@ -223,12 +223,12 @@ jobs:
 
   # The bundled-part variant, judged as a bundled part's own repository judges it.
   bundled-part:
-    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@c3e224f3b477a67460b2609ff2e868bdc56d1808 # v1.0.235
+    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@3d9dec412935e39e2aa9a215a2c8e0b6e0697447 # v1.0.236
     with:
       directory: bundled-part
 
   # The built-part variant, judged as a built part's own repository judges it.
   built-part:
-    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@c3e224f3b477a67460b2609ff2e868bdc56d1808 # v1.0.235
+    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@3d9dec412935e39e2aa9a215a2c8e0b6e0697447 # v1.0.236
     with:
       directory: built-part
